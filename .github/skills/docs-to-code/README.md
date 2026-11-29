@@ -1,16 +1,10 @@
 # docs-to-code
 
-Skill này là **orchestrator** cho workflow docs-to-code.
+Skill này trực tiếp chuyển wiki API thành mã NestJS, toàn bộ hoặc theo từng tầng: DTO, RO, exception mapping, repository, service, controller và module.
 
-- Quy tắc điều phối: [SKILL.md](./SKILL.md)
+- Điểm vào và lựa chọn tài liệu theo phạm vi: [SKILL.md](./SKILL.md)
 - Rule dùng chung: [rules/workflow.md](./rules/workflow.md)
-- Skill con:
-  - [dto-to-code](../dto-to-code/SKILL.md)
-  - [controller-to-code](../controller-to-code/SKILL.md)
-  - [service-to-code](../service-to-code/SKILL.md)
-  - [ro-to-code](../ro-to-code/SKILL.md)
-
-Skill tổng chứa mẫu wiki trong `assets/` và không sinh code trực tiếp; mọi xử lý được giao cho skill con tương ứng.
+- Convention theo tầng trong `references/`; mẫu wiki và ví dụ tùy chọn trong `assets/`.
 
 Skill khảo sát source, cấu hình và hướng dẫn dự án theo nhu cầu API, không yêu cầu profile tự tạo. Quy ước dự án hợp lệ được ưu tiên; khi có lỗi khách quan, mâu thuẫn với wiki hoặc thay đổi ảnh hưởng client, xử lý theo [workflow](./rules/workflow.md).
 
@@ -28,12 +22,19 @@ Skill khảo sát source, cấu hình và hướng dẫn dự án theo nhu cầu
   - `Create a controller from this wiki`
 - Chỉ tạo Service:
   - `Create a service from this wiki`
+- Chỉ tạo Repository:
+  - `Create a repository from this wiki`
+- Chỉ cập nhật Module:
+  - `Register this API in its module`
 - Chỉ tạo RO/Exception:
   - `Create an RO and exception mapping from this wiki`
 
 Lưu ý:
-- Nếu prompt yêu cầu “complete/full/end-to-end”, `docs-to-code` sẽ điều phối lần lượt: DTO → Controller → Service → RO/Exception.
-- Nếu prompt chỉ yêu cầu một phần, skill tổng chỉ gọi đúng skill con tương ứng.
+- Với yêu cầu đầy đủ, `docs-to-code` xử lý lần lượt DTO → RO → exception → repository → service → controller → module, bỏ qua phần tài liệu ghi `None` hoặc `Not used`.
+- Nếu prompt chỉ yêu cầu một phần, skill chỉ xử lý tầng tương ứng và phụ thuộc bắt buộc đã thống nhất.
+- Trước khi sinh code, skill kiểm tra tính nhất quán giữa endpoint, request, processing flow, entity/schema, lỗi và response. Hành vi theo yêu cầu người dùng rồi đến wiki; cách viết theo convention dự án đã xác minh.
+- Không tạo entity/schema, migration, hạ tầng, dịch vụ dùng chung, guard hay decorator phân quyền mới. Nếu thiếu thành phần bắt buộc, skill báo và hỏi trước khi mở rộng phạm vi.
+- Sau khi thực hiện, skill báo file thay đổi, truy vết Step/lỗi đến code và kết quả build/lint/test liên quan.
 
 ## Template wiki
 
@@ -50,12 +51,12 @@ Hãy viết wiki như một đặc tả đủ rõ để một người chưa bi�
 | `Purpose` | Mô tả ngắn gọn API làm gì. Nội dung này cũng được dùng làm Swagger summary. |
 | `Endpoint` | Ghi HTTP method, path đầy đủ theo quy ước dự án, và role được phép gọi. Nêu rõ `Public` hoặc `Authenticated` nếu không phải danh sách role cụ thể. |
 | `Header` | Liệt kê header bắt buộc/tùy chọn và giá trị/định dạng cần gửi. Không ghi giá trị bí mật thật. |
-| `Request` | Liệt kê mọi path param, query param và body field; ghi đúng tên, kiểu, bắt buộc hay không, giới hạn/format/range/enum, và ý nghĩa. Với object/array lồng nhau, liệt kê từng field con và kiểu phần tử. |
+| `Request` | Liệt kê mọi path param, query param và body field trong bảng gồm tên field và mô tả bằng ngôn ngữ tự nhiên. Mô tả phải cho biết ý nghĩa, kiểu dữ liệu, field bắt buộc hay tùy chọn, cùng giới hạn/format/range/enum nếu có. Với object/array lồng nhau, mô tả từng field con và kiểu phần tử. |
 | `Processing Flow > Entity/Schema` | Liệt kê từng bảng/entity API đọc hoặc ghi, vai trò `read`, `write`, hoặc `read + write`, và liên kết schema/entity thật nếu có. Tên bảng phải đủ để đối chiếu với field trong Detail. |
 | `Response > Success` | Ghi status và mô tả thành công; bên dưới liệt kê chính xác shape trả về, kiểu và ý nghĩa từng property. Nếu không có body, nói rõ. |
 | `Response > Error` | Mỗi lỗi có status, mã/thông báo chính xác và step gây lỗi trong `Raised at`. Mỗi mã xuất hiện ở `On failure` phải khớp dòng trong bảng này. |
 
-Ràng buộc phải đo được, ví dụ “từ 1 đến 10 ký tự”, “ISO 8601”, “một trong `A`, `B`”, thay vì “hợp lệ” hoặc “đúng định dạng”. Nếu quy tắc nghiệp vụ, giá trị enum, cách xử lý bản ghi không tồn tại, hoặc trạng thái thành công chưa rõ, hãy xác nhận với người có thẩm quyền trước khi ghi; không để người triển khai tự suy diễn.
+Mô tả field nên viết thành câu tự nhiên, không tách kiểu, tính bắt buộc và ràng buộc thành các cột riêng. Ràng buộc phải đo được, ví dụ “từ 1 đến 10 ký tự”, “ISO 8601”, “một trong `A`, `B`”, thay vì “hợp lệ” hoặc “đúng định dạng”. Nếu kiểu dữ liệu, tính bắt buộc, quy tắc nghiệp vụ, giá trị enum, cách xử lý bản ghi không tồn tại, hoặc trạng thái thành công chưa rõ, hãy xác nhận với người có thẩm quyền trước khi ghi; không để người triển khai tự suy diễn.
 
 ### Viết `Processing Flow > Detail`
 

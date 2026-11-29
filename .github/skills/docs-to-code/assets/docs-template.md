@@ -23,9 +23,9 @@ Record a climate reading for a monitored terrarium.
 
 ### Path Variables
 
-| Name          | Type   | Required | Constraints                       | Description                       |
-| ------------- | ------ | -------- | --------------------------------- | --------------------------------- |
-| terrariumCode | string | Y        | 1-24 uppercase letters, digits, or hyphens | Code of the monitored terrarium |
+| Name          | Description |
+| ------------- | ----------- |
+| terrariumCode | The required terrarium code, provided as text, must contain 1-24 uppercase letters, digits, or hyphens. |
 
 ### Query Params
 
@@ -41,11 +41,11 @@ None.
 }
 ```
 
-| Field          | Type   | Required | Constraints                         | Description                                  |
-| -------------- | ------ | -------- | ----------------------------------- | -------------------------------------------- |
-| recordedAt     | string | Y        | ISO 8601 timestamp in UTC           | Time when the sensor reading was recorded    |
-| temperatureC   | number | Y        | From -10 through 60, inclusive      | Terrarium temperature in degrees Celsius     |
-| humidityPercent| number | Y        | Integer from 0 through 100          | Relative humidity percentage                 |
+| Field           | Description |
+| --------------- | ----------- |
+| recordedAt      | The time the sensor reading was recorded, as a required ISO 8601 timestamp in UTC. |
+| temperatureC    | The required temperature in degrees Celsius, as a number from -10 through 60, inclusive. |
+| humidityPercent | The required relative humidity percentage, as an integer from 0 through 100. |
 
 ### Body (Form data)
 
