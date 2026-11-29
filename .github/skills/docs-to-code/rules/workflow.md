@@ -77,7 +77,7 @@ Trước `throw` đầu tiên, khảo sát exception/filter và 2–3 ví dụ t
 
 ## 5. Snapshot và chế độ chạy (tạo mới / đồng bộ)
 
-Skill lưu snapshot và manifest trong `<gốc dự án>/.docs-to-code/generated/`, commit cùng repo; không cần profile hay skill `project-profile`. Trước khi xác định chế độ, kiểm tra vị trí này, vị trí cũ `.project-profile/generated/` và các vị trí snapshot khác đã biết trong dự án hoặc do người dùng cung cấp. Nếu tìm thấy baseline cũ duy nhất cho đúng wiki, tiếp tục đọc và cập nhật tại vị trí cũ để tương thích; không tự di chuyển. Nếu nhiều baseline khớp hoặc manifest trỏ wiki khác cùng tên, dừng và hỏi; không chọn hay ghi đè. Không xóa baseline cũ.
+Skill lưu snapshot và manifest trong `<gốc dự án>/.docs-to-code/generated/`, commit cùng repo; không cần profile hay skill `project-profile`. Trước khi xác định chế độ, bắt buộc chạy script ở mục 5.2 để kiểm tra vị trí này, vị trí cũ `.project-profile/generated/` và các vị trí snapshot khác đã biết trong dự án hoặc do người dùng cung cấp. Nếu tìm thấy baseline cũ duy nhất cho đúng wiki, tiếp tục đọc và cập nhật tại vị trí cũ để tương thích; không tự di chuyển. Nếu nhiều baseline khớp hoặc manifest trỏ wiki khác cùng tên, dừng và hỏi; không chọn hay ghi đè. Không xóa baseline cũ.
 
 ### 5.1. Định dạng snapshot (mỗi wiki hai file, tên theo tên file wiki không gồm đuôi)
 
@@ -87,7 +87,7 @@ Skill lưu snapshot và manifest trong `<gốc dự án>/.docs-to-code/generated
 ```json
 {
   "wiki": "docs/create-document.md",
-  "wikiHash": "sha256 của nội dung wiki sau khi đổi CRLF thành LF và bỏ khoảng trắng cuối dòng",
+  "wikiHash": "sha256 của UTF-8 sau khi đổi CRLF thành LF và bỏ space/tab cuối mỗi dòng",
   "generatedAt": "ISO 8601",
   "endpoint": { "method": "POST", "path": "/document" },
   "files": ["src/document/dto/create-document.dto.ts"]
@@ -99,14 +99,23 @@ Skill lưu snapshot và manifest trong `<gốc dự án>/.docs-to-code/generated
 
 ### 5.2. Xác định chế độ (trước khi sinh bất cứ code nào)
 
+Xác định thư mục chứa `SKILL.md` của skill đang được tải từ thông tin vị trí skill; script nằm tại `scripts/check-wiki.js` tương đối với thư mục đó, không mặc định skill nằm trong `.github`, `.claude` hay `.agents`. Nếu không xác định được vị trí skill hoặc script, báo lỗi và dừng. Từ gốc dự án, chạy `node "<đường-dẫn-tuyệt-đối-tới-script>" "<đường-dẫn-wiki>"`; thư mục làm việc phải là gốc dự án để script xác định wiki và baseline đúng. Với mỗi vị trí baseline khác đã biết hoặc do người dùng cung cấp, thêm `--baseline-dir <thư-mục>`; hai vị trí mặc định luôn được kiểm tra. Script chỉ đọc file, xuất JSON và dùng mã thoát 0 khi kiểm tra thành công, 1 khi lỗi. Nếu wiki chỉ được cung cấp dưới dạng nội dung hoặc attachment mà không xác định được đường dẫn wiki thực tế, hỏi đường dẫn trước khi chạy; không tự sửa hay tạo file wiki.
+
+- `unchanged`: hash wiki khớp snapshot và manifest.
+- `changed`: hash wiki khác baseline; agent vẫn đối chiếu section và đánh giá ý nghĩa theo mục 5.3.
+- `no-baseline`: không có cặp snapshot/manifest tại các vị trí được kiểm tra; vẫn phải tìm handler để chọn chế độ.
+- `error` hoặc script không chạy được: báo lỗi và dừng, không tự kết luận không đổi hay tự tính thay script. Baseline thiếu file, sai hash, trùng hoặc trỏ wiki khác phải được giải quyết trước khi tiếp tục; hỏi người dùng khi cần.
+
+Script trả `wikiHash` của wiki hiện tại và đường dẫn baseline đã chọn. Trước khi ghi baseline, chạy lại script với cùng các tham số và so `wikiHash` với lần kiểm tra trước: nếu khác hoặc có lỗi, dừng và đối chiếu lại trước khi ghi. Dùng `wikiHash` đã kiểm tra khi ghi manifest; sau khi ghi cặp file, chạy lại script và xác nhận `unchanged`, báo lỗi nếu không xác nhận được.
+
 Ưu tiên yêu cầu ghi đè tường minh trước khi xét hash. Khi chạy một phần, manifest cũ có thể không bao phủ tầng được yêu cầu: kiểm tra danh sách file và phạm vi đã sinh, không kết luận KHÔNG ĐỔI chỉ vì hash trùng nếu tầng đó chưa được sinh hoặc không xác định được; hỏi khi phạm vi không rõ. Không ghi snapshot làm baseline toàn API nếu mới chạy một phần.
 
 | Điều kiện | Chế độ |
 | --- | --- |
-| Không có manifest và Controller chưa có handler cùng Method + Path | TẠO MỚI |
-| Có manifest, `wikiHash` trùng wiki hiện tại | KHÔNG ĐỔI: báo "không có thay đổi", dừng |
-| Có manifest, `wikiHash` khác | ĐỒNG BỘ |
-| Không có manifest nhưng handler đã tồn tại (code có trước khi có snapshot) | ĐỒNG BỘ KHÔNG BASELINE (mục 5.5) |
+| Script trả `no-baseline` và Controller chưa có handler cùng Method + Path | TẠO MỚI |
+| Script trả `unchanged` | KHÔNG ĐỔI: báo "không có thay đổi", dừng |
+| Script trả `changed` | ĐỒNG BỘ |
+| Script trả `no-baseline` nhưng handler đã tồn tại (code có trước khi có snapshot) | ĐỒNG BỘ KHÔNG BASELINE (mục 5.5) |
 | Người dùng nói rõ "tạo lại", "ghi đè", "regenerate" | Hỏi xác nhận ghi đè riêng, không coi là ĐỒNG BỘ |
 
 Người dùng không cần mô tả thêm kiểu "tài liệu đã chạy trước đó". Chế độ do skill tự xác định và nêu trong báo cáo đầu tiên.

@@ -115,9 +115,19 @@ Trong ví dụ, Find chịu trách nhiệm truy vấn và đặt kết quả và
 
 Skill tự xác định và báo chế độ trước khi sinh code. Khi đồng bộ, skill hiển thị khác biệt và hỏi **Áp dụng** hoặc **Hủy**; các thay đổi thủ công không liên quan được giữ nguyên. Quy trình đầy đủ, bao gồm đồng bộ không baseline và xử lý code bị lệch, ở mục 5 của [rules/workflow.md](./rules/workflow.md).
 
+### Kiểm tra wiki bằng script
+
+Script nằm trong `scripts/check-wiki.js` tương đối với thư mục chứa `SKILL.md` của skill, bất kể skill được cài trong `.github`, `.claude`, `.agents` hay vị trí khác. Từ gốc dự án, chạy lệnh sau sau khi thay placeholder bằng đường dẫn tuyệt đối tới script:
+
+```sh
+node "<đường-dẫn-tuyệt-đối-tới-script>" "docs/create-document.md"
+```
+
+Script kiểm tra wiki với snapshot và manifest tại `.docs-to-code/generated/` và `.project-profile/generated/`. Thêm `--baseline-dir <thư-mục>` cho mỗi vị trí baseline khác cần kiểm tra. Kết quả JSON có `status`: `unchanged`, `changed`, `no-baseline` hoặc `error` (mã thoát 1). Script không sửa file; agent vẫn đánh giá ý nghĩa của khác biệt và phạm vi code bị ảnh hưởng. So sánh dùng SHA-256 nội dung UTF-8 sau khi đổi CRLF thành LF và bỏ space/tab cuối mỗi dòng; các thay đổi định dạng khác vẫn được báo là `changed`.
+
 ### Snapshot và manifest
 
 - Snapshot và manifest mới lưu tại `<gốc dự án>/.docs-to-code/generated/`; commit cùng repo. Không cần skill hoặc file profile.
 - Snapshot và manifest toàn API chỉ được ghi sau khi hoàn tất và đối chiếu mọi tầng liên quan, nếu người dùng không hủy. Chạy một phần không tạo hoặc cập nhật baseline toàn API; không sửa tay hai file này.
 - Baseline cũ tại `.project-profile/generated/` vẫn được đọc và cập nhật tại chỗ khi nhận diện duy nhất; không tự di chuyển hay xóa. Nếu trùng hoặc không rõ, hỏi người dùng.
-- Xóa snapshot sẽ đưa lần chạy sau về "đồng bộ không baseline".
+- Thiếu một trong hai file snapshot/manifest là lỗi baseline; script không tự coi đó là "đồng bộ không baseline".
